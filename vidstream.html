@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VidStream — Видеохостинг</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        yt: {
+                            dark: '#0f0f0f',
+                            card: '#212121',
+                            hover: '#3f3f3f',
+                            red: '#ff0000',
+                            lightBg: '#f9f9f9',
+                            lightCard: '#ffffff',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Кастомный скроллбар в стиле YouTube */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #71717a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 dark:bg-[#0f0f0f] dark:text-white font-sans antialiased transition-colors duration-200 selection:bg-red-500 selection:text-white">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ (HEADER) -->
+    <header class="fixed top-0 left-0 right-0 h-14 bg-white/95 dark:bg-[#0f0f0f]/95 backdrop-blur-md border-b border-gray-200 dark:border-zinc-800 z-40 px-3 sm:px-4 flex items-center justify-between gap-2">
+        <!-- Левая часть: Меню + Логотип -->
+        <div class="flex items-center gap-2 sm:gap-4 shrink-0">
+            <button id="menu-toggle-btn" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors" aria-label="Меню">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <button id="logo-btn" class="flex items-center gap-1.5 group focus:outline-none">
+                <div class="w-8 h-6 bg-red-600 rounded-lg flex items-center justify-center group-hover:bg-red-700 transition-colors shadow-sm">
+                    <i data-lucide="play" class="w-3.5 h-3.5 text-white fill-white ml-0.5"></i>
+                </div>
+                <span class="font-bold text-lg tracking-tight hidden sm:inline">VidStream</span>
+            </button>
+        </div>
+
+        <!-- Центр: Поиск -->
+        <div class="flex-1 max-w-2xl mx-2 sm:mx-4 flex items-center">
+            <form id="search-form" class="w-full flex items-center">
+                <div class="relative flex-1 flex items-center">
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="Введите запрос..." 
+                        class="w-full h-9 sm:h-10 pl-4 pr-10 rounded-l-full bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 dark:focus:border-blue-500 focus:outline-none text-sm transition-colors"
+                    >
+                    <button type="button" id="clear-search-btn" class="hidden absolute right-2 p-1 text-gray-500 hover:text-gray-800 dark:hover:text-white rounded-full">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <button 
+                    type="submit" 
+                    class="h-9 sm:h-10 px-4 sm:px-5 bg-gray-200 dark:bg-zinc-800 border border-l-0 border-gray-300 dark:border-zinc-700 rounded-r-full hover:bg-gray-300 dark:hover:bg-zinc-700 transition-colors flex items-center justify-center"
+                    aria-label="Поиск"
+                >
+                    <i data-lucide="search" class="w-4 h-4 sm:w-5 sm:h-5 text-gray-600 dark:text-zinc-300"></i>
+                </button>
+            </form>
+        </div>
+
+        <!-- Правая часть: Тема, Загрузка, Профиль -->
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            <!-- Переключатель темы -->
+            <button id="theme-toggle-btn" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors" title="Сменить тему">
+                <i data-lucide="sun" class="w-5 h-5 hidden dark:block text-amber-400"></i>
+                <i data-lucide="moon" class="w-5 h-5 block dark:hidden text-zinc-700"></i>
+            </button>
+
+            <!-- Кнопка загрузки видео -->
+            <button id="open-upload-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+                <i data-lucide="video-plus" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                <span class="hidden md:inline">Создать</span>
+            </button>
+
+            <!-- Контейнер пользователя (Войти или Аватар) -->
+            <div id="auth-header-container" class="relative ml-1">
+                <!-- Заполняется через JS -->
+            </div>
+        </div>
+    </header>
+
+    <!-- ЛЕВОЕ БОКОВОЕ МЕНЮ (SIDEBAR) -->
+    <aside id="sidebar" class="fixed top-14 left-0 bottom-0 w-60 bg-white dark:bg-[#0f0f0f] border-r border-gray-200 dark:border-zinc-800/80 z-30 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 overflow-y-auto p-3 flex flex-col justify-between">
+        <nav class="space-y-1">
+            <button data-nav="home" class="nav-btn w-full flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-white transition-colors">
+                <i data-lucide="home" class="w-5 h-5 shrink-0"></i>
+                <span>Главная</span>
+            </button>
+            <button data-nav="subscriptions" class="nav-btn w-full flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-300 transition-colors">
+                <i data-lucide="users" class="w-5 h-5 shrink-0"></i>
+                <span>Подписки</span>
+            </button>
+            <button data-nav="my-videos" class="nav-btn w-full flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-300 transition-colors">
+                <i data-lucide="play-square" class="w-5 h-5 shrink-0"></i>
+                <span>Мои видео</span>
+            </button>
+
+            <hr class="my-3 border-gray-200 dark:border-zinc-800">
+
+            <div class="px-3 py-1 text-xs font-semibold text-gray-500 dark:text-zinc-400 uppercase tracking-wider">
+                Категории
+            </div>
+            <div id="sidebar-categories" class="space-y-1">
+                <!-- Заполняется через JS -->
+            </div>
+        </nav>
+
+        <div class="pt-4 border-t border-gray-200 dark:border-zinc-800 px-3 text-xs text-gray-500 dark:text-zinc-500">
+            <p class="font-medium text-gray-700 dark:text-zinc-400">VidStream © 2026</p>
+            <p class="mt-1">Видеохостинг с сохранением в облако</p>
+        </div>
+    </aside>
+
+    <!-- Затемнение фона для мобильного меню -->
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black/50 z-20 hidden lg:hidden"></div>
+
+    <!-- ОСНОВНОЙ КОНТЕНТ -->
+    <main id="main-content" class="pt-14 lg:pl-60 min-h-screen transition-all duration-200">
+        
+        <!-- 1. ВИД: ЛЕНТА ВИДЕО (Главная, Подписки, Мои видео) -->
+        <section id="feed-view" class="p-4 sm:p-6 max-w-[1800px] mx-auto">
+            <!-- Заголовок раздела (показывается для Подписок / Моих видео / Поиска) -->
+            <div id="feed-header" class="hidden mb-4 flex items-center justify-between">
+                <h1 id="feed-title" class="text-xl sm:text-2xl font-bold"></h1>
+                <span id="feed-count" class="text-sm text-gray-500 dark:text-zinc-400"></span>
+            </div>
+
+            <!-- Панель фильтров по категориям -->
+            <div id="category-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-4 mb-2 sticky top-14 bg-gray-50/95 dark:bg-[#0f0f0f]/95 backdrop-blur-sm z-10 py-2">
+                <!-- Заполняется через JS -->
+            </div>
+
+            <!-- Сетка видео -->
+            <div id="video-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-8">
+                <!-- Заполняется через JS -->
+            </div>
+
+            <!-- Пустое состояние -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-20 text-center">
+                <div class="w-16 h-16 rounded-full bg-gray-200 dark:bg-zinc-800 flex items-center justify-center mb-4">
+                    <i data-lucide="film" class="w-8 h-8 text-gray-400 dark:text-zinc-500"></i>
+                </div>
+                <h3 id="empty-title" class="text-lg font-semibold mb-1">Видео не найдены</h3>
+                <p id="empty-desc" class="text-sm text-gray-500 dark:text-zinc-400 max-w-sm">Попробуйте изменить поисковый запрос или выбрать другую категорию.</p>
+            </div>
+        </section>
+
+        <!-- 2. ВИД: СТРАНИЦА ПРОСМОТРА ВИДЕО -->
+        <section id="watch-view" class="hidden p-4 sm:p-6 max-w-[1600px] mx-auto">
+            <button id="back-to-feed-btn" class="mb-4 inline-flex items-center gap-2 text-sm font-medium text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-colors">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                Назад к видео
+            </button>
+
+            <div class="flex flex-col lg:flex-row gap-6">
+                <!-- Левая колонка: Плеер, Инфо, Комментарии -->
+                <div class="flex-1 min-w-0">
+                    <!-- Видеоплеер -->
+                    <div class="w-full aspect-video bg-black rounded-2xl overflow-hidden shadow-lg relative">
+                        <video id="watch-player" controls playsinline class="w-full h-full object-contain"></video>
+                    </div>
+
+                    <!-- Название видео -->
+                    <h1 id="watch-title" class="text-lg sm:text-xl font-bold mt-4 leading-snug"></h1>
+
+                    <!-- Панель автора и действий (Лайк, Подписка, Удалить) -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 mt-3 pb-4 border-b border-gray-200 dark:border-zinc-800">
+                        <div class="flex items-center gap-3">
+                            <img id="watch-author-avatar" src="" alt="Аватар" class="w-10 h-10 rounded-full object-cover bg-zinc-700">
+                            <div>
+                                <div id="watch-author-name" class="font-semibold text-sm sm:text-base"></div>
+                                <div id="watch-author-subs" class="text-xs text-gray-500 dark:text-zinc-400">0 подписчиков</div>
+                            </div>
+                            <button id="watch-subscribe-btn" class="ml-2 px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200">
+                                Подписаться
+                            </button>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            <button id="watch-like-btn" class="flex items-center gap-2 px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+                                <i data-lucide="thumbs-up" class="w-4 h-4"></i>
+                                <span id="watch-likes-count">0</span>
+                            </button>
+                            <button id="watch-share-btn" class="flex items-center gap-2 px-4 py-2 rounded-full bg-gray-200 hover:bg-gray-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 transition-colors text-sm font-medium">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Поделиться</span>
+                            </button>
+                            <button id="watch-delete-btn" class="hidden flex items-center gap-2 px-4 py-2 rounded-full bg-red-600/10 hover:bg-red-600/20 text-red-600 dark:text-red-400 transition-colors text-sm font-medium">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Удалить</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Описание видео -->
+                    <div class="mt-4 p-4 rounded-xl bg-gray-200/70 dark:bg-zinc-900 text-sm">
+                        <div class="flex flex-wrap items-center gap-2 font-semibold mb-2 text-gray-800 dark:text-zinc-200">
+                            <span id="watch-views">0 просмотров</span>
+                            <span>•</span>
+                            <span id="watch-date">Сегодня</span>
+                            <span id="watch-category-badge" class="ml-2 px-2 py-0.5 rounded-md bg-gray-300 dark:bg-zinc-800 text-xs font-medium"></span>
+                        </div>
+                        <p id="watch-description" class="whitespace-pre-line text-gray-700 dark:text-zinc-300 leading-relaxed"></p>
+                    </div>
+
+                    <!-- Блок комментариев -->
+                    <div class="mt-6">
+                        <h3 class="text-lg font-bold mb-4"><span id="comments-count">0</span> комментариев</h3>
+
+                        <!-- Форма добавления комментария -->
+                        <form id="comment-form" class="flex gap-3 mb-6">
+                            <img id="current-user-comment-avatar" src="https://api.dicebear.com/7.x/initials/svg?seed=Guest&backgroundColor=52525b" alt="Вы" class="w-10 h-10 rounded-full object-cover shrink-0">
+                            <div class="flex-1">
+                                <input 
+                                    type="text" 
+                                    id="comment-input" 
+                                    placeholder="Введите комментарий..." 
+                                    class="w-full bg-transparent border-b border-gray-300 dark:border-zinc-700 focus:border-gray-900 dark:focus:border-white focus:outline-none pb-1.5 text-sm transition-colors"
+                                >
+                                <div class="flex justify-end gap-2 mt-2">
+                                    <button type="submit" class="px-4 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium transition-colors">
+                                        Оставить комментарий
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Список комментариев -->
+                        <div id="comments-list" class="space-y-5">
+                            <!-- Заполняется через JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Рекомендованные видео -->
+                <div class="w-full lg:w-[360px] xl:w-[400px] shrink-0">
+                    <h3 class="font-bold text-base mb-3">Рекомендованные видео</h3>
+                    <div id="recommended-list" class="space-y-3">
+                        <!-- Заполняется через JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО: АУТЕНТИФИКАЦИЯ (Вход / Регистрация) -->
+    <div id="auth-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-[#1f1f1f] w-full max-w-md rounded-2xl shadow-2xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
+            <div class="flex items-center justify-between p-5 border-b border-gray-200 dark:border-zinc-800">
+                <h2 id="auth-modal-title" class="text-xl font-bold">Вход в VidStream</h2>
+                <button data-close-modal="auth-modal" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="auth-form" class="p-5 space-y-4">
+                <div id="auth-name-group" class="hidden">
+                    <label class="block text-sm font-medium mb-1">Имя (никнейм)</label>
+                    <input type="text" id="auth-name" placeholder="Например: Алексей" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Email</label>
+                    <input type="email" id="auth-email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Пароль</label>
+                    <input type="password" id="auth-password" required minlength="6" placeholder="Минимум 6 символов" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                </div>
+
+                <div id="auth-error" class="hidden text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-lg"></div>
+
+                <button type="submit" id="auth-submit-btn" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold text-sm transition-colors">
+                    Войти
+                </button>
+
+                <div class="text-center text-sm text-gray-500 dark:text-zinc-400 pt-2">
+                    <span id="auth-switch-text">Нет аккаунта?</span>
+                    <button type="button" id="auth-switch-btn" class="text-blue-500 hover:underline font-medium ml-1">Зарегистрироваться</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ЗАГРУЗКА ВИДЕО -->
+    <div id="upload-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+        <div class="bg-white dark:bg-[#1f1f1f] w-full max-w-xl rounded-2xl shadow-2xl border border-gray-200 dark:border-zinc-800 my-8 overflow-hidden">
+            <div class="flex items-center justify-between p-5 border-b border-gray-200 dark:border-zinc-800">
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="upload-cloud" class="w-6 h-6 text-red-500"></i>
+                    Загрузить видео
+                </h2>
+                <button data-close-modal="upload-modal" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="upload-form" class="p-5 space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Название видео *</label>
+                    <input type="text" id="upload-title" required placeholder="Введите яркое название..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1">Описание</label>
+                    <textarea id="upload-description" rows="3" placeholder="Расскажите зрителям о чём это видео..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Категория *</label>
+                        <select id="upload-category" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                            <option value="Технологии">Технологии</option>
+                            <option value="Игры">Игры</option>
+                            <option value="Музыка">Музыка</option>
+                            <option value="Обучение">Обучение</option>
+                            <option value="Влоги">Влоги</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Длительность</label>
+                        <input type="text" id="upload-duration" placeholder="например 04:20" value="05:12" class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                    </div>
+                </div>
+
+                <!-- Выбор источника видео -->
+                <div class="p-3.5 rounded-xl bg-gray-50 dark:bg-[#151515] border border-gray-200 dark:border-zinc-800 space-y-3">
+                    <div class="flex items-center gap-4 text-sm font-medium">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="video-source-type" value="url" checked class="accent-red-600">
+                            <span>Ссылка на видео (MP4)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="radio" name="video-source-type" value="file" class="accent-red-600">
+                            <span>Файл с устройства</span>
+                        </label>
+                    </div>
+
+                    <div id="source-url-group">
+                        <input type="url" id="upload-video-url" placeholder="https://example.com/video.mp4" class="w-full px-3.5 py-2 rounded-lg bg-white dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                        <p class="text-xs text-gray-500 dark:text-zinc-500 mt-1">Оставьте пустым, чтобы использовать демо-ролик для теста.</p>
+                    </div>
+
+                    <div id="source-file-group" class="hidden">
+                        <input type="file" id="upload-video-file" accept="video/*" class="w-full text-sm text-gray-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-red-600 file:text-white hover:file:bg-red-700 cursor-pointer">
+                        <p class="text-xs text-gray-500 dark:text-zinc-500 mt-1">Локальный файл будет воспроизводиться в текущей сессии и сохранится в облаке как метаданные.</p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium mb-1">Ссылка на обложку / превью (необязательно)</label>
+                    <input type="url" id="upload-thumbnail" placeholder="https://images.unsplash.com/..." class="w-full px-3.5 py-2.5 rounded-xl bg-gray-100 dark:bg-[#121212] border border-gray-300 dark:border-zinc-700 focus:border-blue-500 focus:outline-none text-sm">
+                </div>
+
+                <div id="upload-error" class="hidden text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-lg"></div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" data-close-modal="upload-modal" class="px-5 py-2.5 rounded-xl bg-gray-200 dark:bg-zinc-800 hover:bg-gray-300 dark:hover:bg-zinc-700 text-sm font-medium transition-colors">
+                        Отмена
+                    </button>
+                    <button type="submit" id="upload-submit-btn" class="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors flex items-center gap-2">
+                        <span>Опубликовать</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- МОДАЛЬНОЕ ОКНО: ПОДТВЕРЖДЕНИЕ УДАЛЕНИЯ -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-[#1f1f1f] w-full max-w-sm rounded-2xl shadow-2xl border border-gray-200 dark:border-zinc-800 p-5 text-center">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto mb-3">
+                <i data-lucide="trash-2" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold mb-2">Удалить видео?</h3>
+            <p class="text-sm text-gray-500 dark:text-zinc-400 mb-5">Это действие нельзя отменить. Видео будет удалено из вашей ленты навсегда.</p>
+            <div class="flex justify-center gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-gray-200 dark:bg-zinc-800 hover:bg-gray-300 dark:hover:bg-zinc-700 text-sm font-medium">Отмена</button>
+                <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">Удалить</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST УВЕДОМЛЕНИЯ -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- FIREBASE И ЛОГИКА ПРИЛОЖЕНИЯ -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged,
+            createUserWithEmailAndPassword,
+            signInWithEmailAndPassword,
+            signOut,
+            updateProfile
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            addDoc, 
+            setDoc, 
+            deleteDoc, 
+            updateDoc, 
+            onSnapshot, 
+            getDocs,
+            arrayUnion,
+            arrayRemove,
+            increment
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. КОНФИГУРАЦИЯ И ИНИЦИАЛИЗАЦИЯ FIREBASE
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'vidstream-default-app';
+        const firebaseConfig = JSON.parse(__firebase_config);
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Пути коллекций (строго по правилам)
+        const videosColRef = collection(db, 'artifacts', appId, 'public', 'data', 'videos');
+        const commentsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'comments');
+        const subsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'subscriptions');
+
+        // ==========================================
+        // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ (STATE)
+        // ==========================================
+        const CATEGORIES = ['Все', 'Игры', 'Музыка', 'Технологии', 'Обучение', 'Влоги'];
+
+        const state = {
+            user: null,
+            videos: [],
+            comments: [],
+            subscriptions: [], // Список записей подписок { id, subscriberId, authorId }
+            currentNav: 'home', // 'home' | 'subscriptions' | 'my-videos'
+            selectedCategory: 'Все',
+            searchQuery: '',
+            currentVideoId: null,
+            isRegisterMode: false,
+            pendingDeleteVideoId: null,
+            localBlobUrls: {}, // Временные ссылки для локально загруженных файлов
+            unsubVideos: null,
+            unsubComments: null,
+            unsubSubs: null
+        };
+
+        // Демонстрационные видео для начального наполнения
+        const DEMO_VIDEOS = [
+            {
+                title: 'Обзор новых технологий 2026: Искусственный интеллект и космос',
+                description: 'Подробный разбор самых интересных технологических прорывов этого года. Поговорим о квантовых вычислениях, новых нейросетях и колонизации Луны.',
+                category: 'Технологии',
+                duration: '12:45',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+                thumbnail: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&q=80',
+                authorId: 'demo_tech',
+                authorName: 'TechPulse RU',
+                authorAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=TechPulse&backgroundColor=2563eb',
+                views: 142500,
+                likes: ['u1', 'u2', 'u3'],
+                createdAt: Date.now() - 86400000 * 2
+            },
+            {
+                title: 'Расслабляющий Lo-Fi бит для учёбы и программирования (Mix)',
+                description: 'Спокойная музыка для концентрации, работы за компьютером и вечернего отдыха. Приятного прослушивания!',
+                category: 'Музыка',
+                duration: '45:10',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+                thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=80',
+                authorId: 'demo_music',
+                authorName: 'LoFi Wave',
+                authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=LoFiWave&backgroundColor=7c3aed',
+                views: 89300,
+                likes: ['u1', 'u4'],
+                createdAt: Date.now() - 86400000 * 5
+            },
+            {
+                title: 'Урок JavaScript за 15 минут: с нуля до первого проекта',
+                description: 'В этом видео мы быстро разберём основы современного JavaScript: переменные, функции, массивы и работу с DOM.',
+                category: 'Обучение',
+                duration: '15:02',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+                thumbnail: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&q=80',
+                authorId: 'demo_edu',
+                authorName: 'Код с Нуля',
+                authorAvatar: 'https://api.dicebear.com/7.x/initials/svg?seed=KN&backgroundColor=059669',
+                views: 54120,
+                likes: ['u2'],
+                createdAt: Date.now() - 86400000 * 1
+            },
+            {
+                title: 'Путешествие в Сеул: лучший стритфуд и ночные огни Кореи',
+                description: 'Провели невероятные выходные в Южной Корее! Показываю самые атмосферные районы, уличную еду и крутые локации.',
+                category: 'Влоги',
+                duration: '18:33',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4',
+                thumbnail: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?w=800&q=80',
+                authorId: 'demo_vlog',
+                authorName: 'Вокруг Света',
+                authorAvatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=TravelVlog&backgroundColor=ea580c',
+                views: 210400,
+                likes: ['u1', 'u2', 'u5', 'u6'],
+                createdAt: Date.now() - 86400000 * 7
+            },
+            {
+                title: 'Эпичный геймплей: Прохождение босса без урона!',
+                description: 'Пытался пройти этого босса 3 часа и наконец-то получилось идеально. Делюсь тактикой и сборкой персонажа.',
+                category: 'Игры',
+                duration: '09:41',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4',
+                thumbnail: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=800&q=80',
+                authorId: 'demo_games',
+                authorName: 'CyberGamer',
+                authorAvatar: 'https://api.dicebear.com/7.x/bottts/svg?seed=CyberGamer&backgroundColor=dc2626',
+                views: 67800,
+                likes: ['u3'],
+                createdAt: Date.now() - 86400000 * 3
+            },
+            {
+                title: 'Как красиво снимать на смартфон: 5 правил монтажа',
+                description: 'Простые советы по композиции, свету и динамичному монтажу, которые сразу поднимут качество ваших роликов.',
+                category: 'Обучение',
+                duration: '11:20',
+                videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+                thumbnail: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=800&q=80',
+                authorId: 'demo_edu',
+                authorName: 'Код с Нуля',
+                authorAvatar: 'https://api.dicebear.com/7.x/initials/svg?seed=KN&backgroundColor=059669',
+                views: 31900,
+                likes: [],
+                createdAt: Date.now() - 86400000 * 10
+            }
+        ];
+
+        // ==========================================
+        // 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ (UTILS)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-zinc-900 dark:bg-zinc-800 border border-zinc-700';
+            toast.className = `${bgClass} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function formatViews(num) {
+            if (!num) return '0 просмотров';
+            if (num >= 1000000) return (num / 1000000).toFixed(1).replace('.0', '') + ' млн просмотров';
+            if (num >= 1000) return (num / 1000).toFixed(1).replace('.0', '') + ' тыс. просмотров';
+            return `${num} просмотров`;
+        }
+
+        function timeAgo(timestamp) {
+            if (!timestamp) return 'недавно';
+            const seconds = Math.floor((Date.now() - timestamp) / 1000);
+            if (seconds < 60) return 'только что';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes} мин. назад`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours} ч. назад`;
+            const days = Math.floor(hours / 24);
+            if (days < 30) return `${days} дн. назад`;
+            const months = Math.floor(days / 30);
+            return `${months} мес. назад`;
+        }
+
+        function getUserDisplayName(user) {
+            if (!user) return 'Гость';
+            if (user.displayName) return user.displayName;
+            if (user.email) return user.email.split('@')[0];
+            return 'Пользователь';
+        }
+
+        function getUserAvatar(user) {
+            if (!user || user.isAnonymous) {
+                return `https://api.dicebear.com/7.x/initials/svg?seed=Guest&backgroundColor=52525b`;
+            }
+            const name = getUserDisplayName(user);
+            return user.photoURL || `https://api.dicebear.com/7.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=dc2626`;
+        }
+
+        function isRealUser() {
+            return state.user && !state.user.isAnonymous;
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // ==========================================
+        // 4. АУТЕНТИФИКАЦИЯ И ЗАГРУЗКА ДАННЫХ
+        // ==========================================
+        async function initApp() {
+            try {
+                // Сначала всегда авторизуемся по токену или анонимно (обязательное правило)
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Ошибка первичной аутентификации:", err);
+            }
+
+            onAuthStateChanged(auth, async (user) => {
+                state.user = user;
+                renderHeaderAuth();
+                updateCommentUserAvatar();
+
+                if (user) {
+                    await seedDemoVideosIfEmpty();
+                    subscribeToData();
+                }
+            });
+        }
+
+        async function seedDemoVideosIfEmpty() {
+            if (!state.user) return;
+            try {
+                const snap = await getDocs(videosColRef);
+                if (snap.empty) {
+                    for (const demo of DEMO_VIDEOS) {
+                        await addDoc(videosColRef, demo);
+                    }
+                }
+            } catch (err) {
+                console.error("Ошибка при добавлении демо-видео:", err);
+            }
+        }
+
+        function subscribeToData() {
+            if (!state.user) return;
+
+            // Отписываемся от старых слушателей
+            if (state.unsubVideos) state.unsubVideos();
+            if (state.unsubComments) state.unsubComments();
+            if (state.unsubSubs) state.unsubSubs();
+
+            // Слушаем видео
+            state.unsubVideos = onSnapshot(videosColRef, (snapshot) => {
+                state.videos = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                state.videos.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                renderFeed();
+                if (state.currentVideoId) {
+                    renderWatchDetails();
+                }
+            }, (error) => {
+                console.error("Ошибка загрузки видео:", error);
+            });
+
+            // Слушаем комментарии
+            state.unsubComments = onSnapshot(commentsColRef, (snapshot) => {
+                state.comments = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                state.comments.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                if (state.currentVideoId) {
+                    renderComments();
+                }
+            }, (error) => {
+                console.error("Ошибка загрузки комментариев:", error);
+            });
+
+            // Слушаем подписки
+            state.unsubSubs = onSnapshot(subsColRef, (snapshot) => {
+                state.subscriptions = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (state.currentNav === 'subscriptions') renderFeed();
+                if (state.currentVideoId) renderWatchDetails();
+            }, (error) => {
+                console.error("Ошибка загрузки подписок:", error);
+            });
+        }
+
+        // ==========================================
+        // 5. РЕНДЕРИНГ ИНТЕРФЕЙСА
+        // ==========================================
+        function renderHeaderAuth() {
+            const container = document.getElementById('auth-header-container');
+            if (isRealUser()) {
+                const name = getUserDisplayName(state.user);
+                const avatar = getUserAvatar(state.user);
+                container.innerHTML = `
+                    <button id="user-menu-btn" class="flex items-center gap-2 p-1 pr-2 rounded-full hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">
+                        <img src="${avatar}" alt="${name}" class="w-8 h-8 rounded-full object-cover border border-gray-300 dark:border-zinc-700">
+                        <span class="hidden sm:inline text-sm font-medium max-w-[110px] truncate">${name}</span>
+                    </button>
+                    <div id="user-dropdown" class="hidden absolute right-0 mt-2 w-56 bg-white dark:bg-[#212121] rounded-xl shadow-xl border border-gray-200 dark:border-zinc-700 py-2 z-50">
+                        <div class="px-4 py-2 border-b border-gray-200 dark:border-zinc-700">
+                            <div class="font-semibold text-sm truncate">${name}</div>
+                            <div class="text-xs text-gray-500 dark:text-zinc-400 truncate">${state.user.email || ''}</div>
+                        </div>
+                        <button id="dropdown-my-videos" class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-zinc-700 flex items-center gap-2.5">
+                            <i data-lucide="play-square" class="w-4 h-4"></i> Мои видео
+                        </button>
+                        <button id="dropdown-logout" class="w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-gray-100 dark:hover:bg-zinc-700 flex items-center gap-2.5">
+                            <i data-lucide="log-out" class="w-4 h-4"></i> Выйти
+                        </button>
+                    </div>
+                `;
+                document.getElementById('user-menu-btn').onclick = (e) => {
+                    e.stopPropagation();
+                    document.getElementById('user-dropdown').classList.toggle('hidden');
+                };
+                document.getElementById('dropdown-my-videos').onclick = () => {
+                    document.getElementById('user-dropdown').classList.add('hidden');
+                    switchNav('my-videos');
+                };
+                document.getElementById('dropdown-logout').onclick = async () => {
+                    await signOut(auth);
+                    await signInAnonymously(auth);
+                    showToast('Вы вышли из аккаунта');
+                };
+            } else {
+                container.innerHTML = `
+                    <button id="open-login-btn" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-blue-500/40 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 transition-colors text-sm font-semibold">
+                        <i data-lucide="user-circle" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                        <span>Войти</span>
+                    </button>
+                `;
+                document.getElementById('open-login-btn').onclick = () => {
+                    state.isRegisterMode = false;
+                    updateAuthModalUI();
+                    openModal('auth-modal');
+                };
+            }
+            lucide.createIcons();
+        }
+
+        function updateCommentUserAvatar() {
+            const img = document.getElementById('current-user-comment-avatar');
+            if (img) img.src = getUserAvatar(state.user);
+        }
+
+        function renderCategories() {
+            const chipsContainer = document.getElementById('category-chips');
+            const sidebarContainer = document.getElementById('sidebar-categories');
+
+            chipsContainer.innerHTML = CATEGORIES.map(cat => {
+                const active = state.selectedCategory === cat;
+                return `
+                    <button data-cat="${cat}" class="cat-chip px-3.5 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+                        active 
+                        ? 'bg-gray-900 text-white dark:bg-white dark:text-black' 
+                        : 'bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'
+                    }">${cat}</button>
+                `;
+            }).join('');
+
+            const catIcons = { 'Все': 'compass', 'Игры': 'gamepad-2', 'Музыка': 'music', 'Технологии': 'cpu', 'Обучение': 'graduation-cap', 'Влоги': 'camera' };
+            sidebarContainer.innerHTML = CATEGORIES.filter(c => c !== 'Все').map(cat => `
+                <button data-cat="${cat}" class="sidebar-cat-btn w-full flex items-center gap-4 px-3 py-2 rounded-xl text-sm hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-300 transition-colors">
+                    <i data-lucide="${catIcons[cat] || 'tag'}" class="w-4 h-4 shrink-0"></i>
+                    <span>${cat}</span>
+                </button>
+            `).join('');
+
+            document.querySelectorAll('.cat-chip, .sidebar-cat-btn').forEach(btn => {
+                btn.onclick = () => {
+                    state.selectedCategory = btn.dataset.cat;
+                    state.currentNav = 'home';
+                    showFeedView();
+                    renderCategories();
+                    renderFeed();
+                    closeMobileSidebar();
+                };
+            });
+            lucide.createIcons();
+        }
+
+        function getFilteredVideos() {
+            let list = [...state.videos];
+
+            // Фильтр по разделу меню
+            if (state.currentNav === 'subscriptions') {
+                const mySubAuthorIds = state.subscriptions
+                    .filter(s => s.subscriberId === state.user?.uid)
+                    .map(s => s.authorId);
+                list = list.filter(v => mySubAuthorIds.includes(v.authorId));
+            } else if (state.currentNav === 'my-videos') {
+                list = list.filter(v => v.authorId === state.user?.uid);
+            }
+
+            // Фильтр по категории (только на Главной)
+            if (state.currentNav === 'home' && state.selectedCategory !== 'Все') {
+                list = list.filter(v => v.category === state.selectedCategory);
+            }
+
+            // Поиск по названию и автору
+            if (state.searchQuery.trim()) {
+                const q = state.searchQuery.toLowerCase();
+                list = list.filter(v => 
+                    (v.title || '').toLowerCase().includes(q) || 
+                    (v.authorName || '').toLowerCase().includes(q)
+                );
+            }
+
+            return list;
+        }
+
+        function renderFeed() {
+            const grid = document.getElementById('video-grid');
+            const emptyState = document.getElementById('empty-state');
+            const feedHeader = document.getElementById('feed-header');
+            const feedTitle = document.getElementById('feed-title');
+            const feedCount = document.getElementById('feed-count');
+            const categoryChips = document.getElementById('category-chips');
+
+            const videos = getFilteredVideos();
+
+            if (state.currentNav === 'home' && !state.searchQuery) {
+                feedHeader.classList.add('hidden');
+                categoryChips.classList.remove('hidden');
+            } else {
+                feedHeader.classList.remove('hidden');
+                categoryChips.classList.toggle('hidden', state.currentNav !== 'home');
+                if (state.currentNav === 'subscriptions') feedTitle.textContent = 'Подписки';
+                else if (state.currentNav === 'my-videos') feedTitle.textContent = 'Мои видео';
+                else feedTitle.textContent = `Поиск: «${state.searchQuery}»`;
+                feedCount.textContent = `${videos.length} видео`;
+            }
+
+            if (videos.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+                const emptyTitle = document.getElementById('empty-title');
+                const emptyDesc = document.getElementById('empty-desc');
+                if (state.currentNav === 'subscriptions') {
+                    emptyTitle.textContent = 'У вас пока нет подписок';
+                    emptyDesc.textContent = 'Откройте любое видео и нажмите «Подписаться», чтобы видеть новые ролики здесь.';
+                } else if (state.currentNav === 'my-videos') {
+                    emptyTitle.textContent = 'Вы ещё не загрузили видео';
+                    emptyDesc.textContent = 'Нажмите кнопку «Создать» в правом верхнем углу, чтобы опубликовать свой первый ролик.';
+                } else {
+                    emptyTitle.textContent = 'Видео не найдены';
+                    emptyDesc.textContent = 'Попробуйте изменить поисковый запрос или выбрать другую категорию.';
+                }
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            emptyState.classList.remove('flex');
+
+            grid.innerHTML = videos.map(v => {
+                const isOwner = state.user && v.authorId === state.user.uid;
+                return `
+                    <article class="video-card group cursor-pointer flex flex-col" data-id="${v.id}">
+                        <div class="relative w-full aspect-video rounded-xl overflow-hidden bg-zinc-800">
+                            <img 
+                                src="${v.thumbnail || 'https://placehold.co/640x360/1f2937/ffffff?text=VidStream'}" 
+                                alt="${v.title}"
+                                onerror="this.src='https://placehold.co/640x360/1f2937/ffffff?text=VidStream'"
+                                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            >
+                            <span class="absolute bottom-2 right-2 bg-black/80 text-white text-xs font-semibold px-1.5 py-0.5 rounded">
+                                ${v.duration || '05:00'}
+                            </span>
+                            ${isOwner && state.currentNav === 'my-videos' ? `
+                                <button data-delete-id="${v.id}" class="delete-card-btn absolute top-2 right-2 p-2 rounded-lg bg-black/70 hover:bg-red-600 text-white transition-colors" title="Удалить видео">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                        <div class="flex gap-3 mt-3">
+                            <img 
+                                src="${v.authorAvatar || 'https://api.dicebear.com/7.x/initials/svg?seed=V'}" 
+                                alt="${v.authorName}" 
+                                class="w-9 h-9 rounded-full object-cover shrink-0 bg-zinc-700"
+                            >
+                            <div class="min-w-0 flex-1">
+                                <h3 class="font-semibold text-sm sm:text-[15px] leading-snug line-clamp-2 group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
+                                    ${v.title}
+                                </h3>
+                                <div class="text-xs sm:text-[13px] text-gray-500 dark:text-zinc-400 mt-1">
+                                    <div class="hover:text-gray-800 dark:hover:text-zinc-200 truncate">${v.authorName || 'Автор'}</div>
+                                    <div>${formatViews(v.views)} • ${timeAgo(v.createdAt)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            // Клики по карточкам
+            document.querySelectorAll('.video-card').forEach(card => {
+                card.onclick = (e) => {
+                    if (e.target.closest('.delete-card-btn')) return;
+                    openVideo(card.dataset.id);
+                };
+            });
+
+            // Кнопки удаления в "Мои видео"
+            document.querySelectorAll('.delete-card-btn').forEach(btn => {
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    requestDeleteVideo(btn.dataset.deleteId);
+                };
+            });
+
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 6. СТРАНИЦА ПРОСМОТРА ВИДЕО
+        // ==========================================
+        async function openVideo(videoId) {
+            state.currentVideoId = videoId;
+            document.getElementById('feed-view').classList.add('hidden');
+            document.getElementById('watch-view').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const video = state.videos.find(v => v.id === videoId);
+            if (!video) return;
+
+            const player = document.getElementById('watch-player');
+            const url = state.localBlobUrls[videoId] || video.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+            player.src = url;
+            player.poster = video.thumbnail || '';
+
+            renderWatchDetails();
+            renderComments();
+            renderRecommended();
+
+            // Увеличиваем просмотры в Firestore
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', videoId), {
+                    views: increment(1)
+                });
+            } catch (err) {
+                console.error("Ошибка обновления просмотров:", err);
+            }
+        }
+
+        function renderWatchDetails() {
+            const video = state.videos.find(v => v.id === state.currentVideoId);
+            if (!video) return;
+
+            document.getElementById('watch-title').textContent = video.title;
+            document.getElementById('watch-author-avatar').src = video.authorAvatar || 'https://api.dicebear.com/7.x/initials/svg?seed=V';
+            document.getElementById('watch-author-name').textContent = video.authorName || 'Автор';
+            document.getElementById('watch-views').textContent = formatViews(video.views);
+            document.getElementById('watch-date').textContent = timeAgo(video.createdAt);
+            document.getElementById('watch-category-badge').textContent = video.category || 'Разное';
+            document.getElementById('watch-description').textContent = video.description || 'Описание отсутствует.';
+
+            // Подписчики автора
+            const authorSubs = state.subscriptions.filter(s => s.authorId === video.authorId);
+            document.getElementById('watch-author-subs').textContent = `${authorSubs.length} подписчиков`;
+
+            const isSubscribed = state.user && authorSubs.some(s => s.subscriberId === state.user.uid);
+            const subBtn = document.getElementById('watch-subscribe-btn');
+            if (isSubscribed) {
+                subBtn.textContent = 'Вы подписаны';
+                subBtn.className = 'ml-2 px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-gray-200 text-gray-800 hover:bg-gray-300 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700';
+            } else {
+                subBtn.textContent = 'Подписаться';
+                subBtn.className = 'ml-2 px-4 py-2 rounded-full text-sm font-semibold transition-colors bg-gray-900 text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200';
+            }
+
+            // Лайки
+            const likes = Array.isArray(video.likes) ? video.likes : [];
+            const isLiked = state.user && likes.includes(state.user.uid);
+            const likeBtn = document.getElementById('watch-like-btn');
+            document.getElementById('watch-likes-count').textContent = likes.length;
+            if (isLiked) {
+                likeBtn.classList.add('text-blue-600', 'dark:text-blue-400', 'bg-blue-500/10');
+            } else {
+                likeBtn.classList.remove('text-blue-600', 'dark:text-blue-400', 'bg-blue-500/10');
+            }
+
+            // Кнопка удаления для автора
+            const delBtn = document.getElementById('watch-delete-btn');
+            if (state.user && video.authorId === state.user.uid) {
+                delBtn.classList.remove('hidden');
+            } else {
+                delBtn.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function renderComments() {
+            const listEl = document.getElementById('comments-list');
+            const videoComments = state.comments.filter(c => c.videoId === state.currentVideoId);
+            document.getElementById('comments-count').textContent = videoComments.length;
+
+            if (videoComments.length === 0) {
+                listEl.innerHTML = `<p class="text-sm text-gray-500 dark:text-zinc-500">Пока нет комментариев. Будьте первым!</p>`;
+                return;
+            }
+
+            listEl.innerHTML = videoComments.map(c => `
+                <div class="flex gap-3">
+                    <img src="${c.authorAvatar || 'https://api.dicebear.com/7.x/initials/svg?seed=U'}" alt="${c.authorName}" class="w-9 h-9 rounded-full object-cover shrink-0 bg-zinc-700">
+                    <div>
+                        <div class="flex items-center gap-2 text-xs mb-1">
+                            <span class="font-semibold text-sm">${c.authorName}</span>
+                            <span class="text-gray-500 dark:text-zinc-400">${timeAgo(c.createdAt)}</span>
+                        </div>
+                        <p class="text-sm text-gray-800 dark:text-zinc-200 leading-relaxed">${c.text}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderRecommended() {
+            const container = document.getElementById('recommended-list');
+            const recs = state.videos.filter(v => v.id !== state.currentVideoId).slice(0, 8);
+            container.innerHTML = recs.map(v => `
+                <div class="rec-card flex gap-2.5 cursor-pointer group" data-id="${v.id}">
+                    <div class="relative w-40 aspect-video rounded-lg overflow-hidden bg-zinc-800 shrink-0">
+                        <img src="${v.thumbnail || 'https://placehold.co/320x180/1f2937/fff?text=Video'}" alt="${v.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform">
+                        <span class="absolute bottom-1 right-1 bg-black/80 text-white text-[10px] font-semibold px-1 py-0.5 rounded">${v.duration || '05:00'}</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h4 class="text-sm font-semibold line-clamp-2 group-hover:text-blue-500 transition-colors leading-snug">${v.title}</h4>
+                        <div class="text-xs text-gray-500 dark:text-zinc-400 mt-1 truncate">${v.authorName}</div>
+                        <div class="text-xs text-gray-500 dark:text-zinc-400">${formatViews(v.views)}</div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.querySelectorAll('.rec-card').forEach(card => {
+                card.onclick = () => openVideo(card.dataset.id);
+            });
+        }
+
+        function showFeedView() {
+            const player = document.getElementById('watch-player');
+            player.pause();
+            state.currentVideoId = null;
+            document.getElementById('watch-view').classList.add('hidden');
+            document.getElementById('feed-view').classList.remove('hidden');
+        }
+
+        function switchNav(nav) {
+            state.currentNav = nav;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if (btn.dataset.nav === nav) {
+                    btn.className = 'nav-btn w-full flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm font-medium bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-white transition-colors';
+                } else {
+                    btn.className = 'nav-btn w-full flex items-center gap-4 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-700 dark:text-zinc-300 transition-colors';
+                }
+            });
+            showFeedView();
+            renderFeed();
+            closeMobileSidebar();
+        }
+
+        function closeMobileSidebar() {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.add('hidden');
+        }
+
+        function updateAuthModalUI() {
+            const title = document.getElementById('auth-modal-title');
+            const nameGroup = document.getElementById('auth-name-group');
+            const submitBtn = document.getElementById('auth-submit-btn');
+            const switchText = document.getElementById('auth-switch-text');
+            const switchBtn = document.getElementById('auth-switch-btn');
+            document.getElementById('auth-error').classList.add('hidden');
+
+            if (state.isRegisterMode) {
+                title.textContent = 'Регистрация в VidStream';
+                nameGroup.classList.remove('hidden');
+                submitBtn.textContent = 'Создать аккаунт';
+                switchText.textContent = 'Уже есть аккаунт?';
+                switchBtn.textContent = 'Войти';
+            } else {
+                title.textContent = 'Вход в VidStream';
+                nameGroup.classList.add('hidden');
+                submitBtn.textContent = 'Войти';
+                switchText.textContent = 'Нет аккаунта?';
+                switchBtn.textContent = 'Зарегистрироваться';
+            }
+        }
+
+        function requestDeleteVideo(videoId) {
+            state.pendingDeleteVideoId = videoId;
+            openModal('confirm-modal');
+        }
+
+        // ==========================================
+        // 7. ОБРАБОТЧИКИ СОБЫТИЙ
+        // ==========================================
+        // Тема
+        document.getElementById('theme-toggle-btn').onclick = () => {
+            document.documentElement.classList.toggle('dark');
+        };
+
+        // Боковое меню
+        document.getElementById('menu-toggle-btn').onclick = () => {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
+        };
+        document.getElementById('sidebar-overlay').onclick = closeMobileSidebar;
+
+        document.getElementById('logo-btn').onclick = () => {
+            state.selectedCategory = 'Все';
+            state.searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            switchNav('home');
+            renderCategories();
+        };
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.onclick = () => switchNav(btn.dataset.nav);
+        });
+
+        // Поиск
+        document.getElementById('search-form').onsubmit = (e) => {
+            e.preventDefault();
+            state.searchQuery = document.getElementById('search-input').value;
+            document.getElementById('clear-search-btn').classList.toggle('hidden', !state.searchQuery);
+            switchNav('home');
+        };
+        document.getElementById('clear-search-btn').onclick = () => {
+            document.getElementById('search-input').value = '';
+            state.searchQuery = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderFeed();
+        };
+
+        // Кнопка "Назад к видео"
+        document.getElementById('back-to-feed-btn').onclick = showFeedView;
+
+        // Закрытие модалок
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+            btn.onclick = () => closeModal(btn.dataset.closeModal);
+        });
+        document.addEventListener('click', (e) => {
+            const dropdown = document.getElementById('user-dropdown');
+            if (dropdown && !e.target.closest('#auth-header-container')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+
+        // Открытие модалки загрузки
+        document.getElementById('open-upload-btn').onclick = () => {
+            if (!isRealUser()) {
+                showToast('Войдите в аккаунт, чтобы загружать видео', 'error');
+                state.isRegisterMode = false;
+                updateAuthModalUI();
+                openModal('auth-modal');
+                return;
+            }
+            openModal('upload-modal');
+        };
+
+        // Переключение источника видео в форме загрузки
+        document.querySelectorAll('input[name="video-source-type"]').forEach(radio => {
+            radio.onchange = (e) => {
+                const isUrl = e.target.value === 'url';
+                document.getElementById('source-url-group').classList.toggle('hidden', !isUrl);
+                document.getElementById('source-file-group').classList.toggle('hidden', isUrl);
+            };
+        });
+
+        // Переключение Вход / Регистрация
+        document.getElementById('auth-switch-btn').onclick = () => {
+            state.isRegisterMode = !state.isRegisterMode;
+            updateAuthModalUI();
+        };
+
+        // Отправка формы аутентификации
+        document.getElementById('auth-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            const password = document.getElementById('auth-password').value;
+            const name = document.getElementById('auth-name').value.trim();
+            const errorEl = document.getElementById('auth-error');
+            errorEl.classList.add('hidden');
+
+            try {
+                if (state.isRegisterMode) {
+                    const cred = await createUserWithEmailAndPassword(auth, email, password);
+                    if (name) {
+                        await updateProfile(cred.user, { displayName: name });
+                    }
+                    showToast('Аккаунт успешно создан!', 'success');
+                } else {
+                    await signInWithEmailAndPassword(auth, email, password);
+                    showToast('С возвращением!', 'success');
+                }
+                closeModal('auth-modal');
+                document.getElementById('auth-form').reset();
+            } catch (err) {
+                errorEl.textContent = err.message.includes('email-already-in-use') 
+                    ? 'Этот email уже зарегистрирован.' 
+                    : err.message.includes('invalid-credential') 
+                        ? 'Неверный email или пароль.' 
+                        : 'Ошибка авторизации. Проверьте данные.';
+                errorEl.classList.remove('hidden');
+            }
+        };
+
+        // Загрузка нового видео
+        document.getElementById('upload-form').onsubmit = async (e) => {
+            e.preventDefault();
+            if (!state.user) return;
+
+            const title = document.getElementById('upload-title').value.trim();
+            const description = document.getElementById('upload-description').value.trim();
+            const category = document.getElementById('upload-category').value;
+            const duration = document.getElementById('upload-duration').value.trim() || '05:00';
+            const thumbnail = document.getElementById('upload-thumbnail').value.trim() || `https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=800&q=80`;
+            const sourceType = document.querySelector('input[name="video-source-type"]:checked').value;
+            let videoUrl = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+            let localBlob = null;
+
+            if (sourceType === 'url') {
+                const inputUrl = document.getElementById('upload-video-url').value.trim();
+                if (inputUrl) videoUrl = inputUrl;
+            } else {
+                const fileInput = document.getElementById('upload-video-file');
+                if (fileInput.files && fileInput.files[0]) {
+                    localBlob = URL.createObjectURL(fileInput.files[0]);
+                }
+            }
+
+            try {
+                const docRef = await addDoc(videosColRef, {
+                    title,
+                    description,
+                    category,
+                    duration,
+                    videoUrl,
+                    thumbnail,
+                    authorId: state.user.uid,
+                    authorName: getUserDisplayName(state.user),
+                    authorAvatar: getUserAvatar(state.user),
+                    views: 0,
+                    likes: [],
+                    createdAt: Date.now()
+                });
+
+                if (localBlob) {
+                    state.localBlobUrls[docRef.id] = localBlob;
+                }
+
+                showToast('Видео успешно опубликовано!', 'success');
+                document.getElementById('upload-form').reset();
+                closeModal('upload-modal');
+                switchNav('home');
+            } catch (err) {
+                console.error(err);
+                showToast('Не удалось загрузить видео', 'error');
+            }
+        };
+
+        // Лайк видео
+        document.getElementById('watch-like-btn').onclick = async () => {
+            if (!state.user || !state.currentVideoId) return;
+            const video = state.videos.find(v => v.id === state.currentVideoId);
+            if (!video) return;
+
+            const likes = Array.isArray(video.likes) ? video.likes : [];
+            const isLiked = likes.includes(state.user.uid);
+            const videoRef = doc(db, 'artifacts', appId, 'public', 'data', 'videos', video.id);
+
+            try {
+                await updateDoc(videoRef, {
+                    likes: isLiked ? arrayRemove(state.user.uid) : arrayUnion(state.user.uid)
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        // Подписка на автора
+        document.getElementById('watch-subscribe-btn').onclick = async () => {
+            if (!state.user || !state.currentVideoId) return;
+            const video = state.videos.find(v => v.id === state.currentVideoId);
+            if (!video) return;
+
+            const existing = state.subscriptions.find(s => s.subscriberId === state.user.uid && s.authorId === video.authorId);
+            try {
+                if (existing) {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'subscriptions', existing.id));
+                    showToast('Вы отписались от канала');
+                } else {
+                    await addDoc(subsColRef, {
+                        subscriberId: state.user.uid,
+                        authorId: video.authorId,
+                        authorName: video.authorName,
+                        createdAt: Date.now()
+                    });
+                    showToast(`Вы подписались на ${video.authorName}`, 'success');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        // Поделиться (копирование ссылки)
+        document.getElementById('watch-share-btn').onclick = () => {
+            const temp = document.createElement('input');
+            temp.value = window.location.href;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand('copy');
+            temp.remove();
+            showToast('Ссылка скопирована в буфер обмена', 'success');
+        };
+
+        // Удаление видео со страницы просмотра
+        document.getElementById('watch-delete-btn').onclick = () => {
+            if (state.currentVideoId) requestDeleteVideo(state.currentVideoId);
+        };
+
+        // Подтверждение удаления
+        document.getElementById('confirm-cancel-btn').onclick = () => {
+            state.pendingDeleteVideoId = null;
+            closeModal('confirm-modal');
+        };
+        document.getElementById('confirm-delete-btn').onclick = async () => {
+            if (!state.pendingDeleteVideoId) return;
+            try {
+                await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'videos', state.pendingDeleteVideoId));
+                showToast('Видео удалено', 'success');
+                if (state.currentVideoId === state.pendingDeleteVideoId) {
+                    showFeedView();
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Ошибка при удалении', 'error');
+            }
+            state.pendingDeleteVideoId = null;
+            closeModal('confirm-modal');
+        };
+
+        // Добавление комментария
+        document.getElementById('comment-form').onsubmit = async (e) => {
+            e.preventDefault();
+            if (!state.user || !state.currentVideoId) return;
+            const input = document.getElementById('comment-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            try {
+                await addDoc(commentsColRef, {
+                    videoId: state.currentVideoId,
+                    text,
+                    authorId: state.user.uid,
+                    authorName: getUserDisplayName(state.user),
+                    authorAvatar: getUserAvatar(state.user),
+                    createdAt: Date.now()
+                });
+                input.value = '';
+                showToast('Комментарий добавлен');
+            } catch (err) {
+                console.error(err);
+                showToast('Не удалось отправить комментарий', 'error');
+            }
+        };
+
+        // Запуск
+        renderCategories();
+        lucide.createIcons();
+        initApp();
+    </script>
+</body>
+</html>
