@@ -3,20 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VidStream — Видеохостинг</title>
+  <title>XTube — Видеохостинг</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            ytdark: '#0f0f0f',
-            ytpanel: '#212121',
-            ythover: '#303030'
-          }
-        }
-      }
+      theme: { extend: { colors: { ytdark: '#0f0f0f', ytpanel: '#212121', ythover: '#303030' } } }
     };
   </script>
   <style>
@@ -26,28 +18,24 @@
 </head>
 <body class="bg-white text-zinc-900 dark:bg-ytdark dark:text-zinc-100 min-h-screen transition-colors">
 
-  <!-- Шапка -->
   <header class="sticky top-0 z-40 h-14 px-4 flex items-center justify-between gap-4 bg-white/95 dark:bg-ytdark/95 backdrop-blur border-b border-zinc-200 dark:border-zinc-800">
     <div class="flex items-center gap-3 shrink-0">
       <button id="menuBtn" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-ythover" title="Меню">☰</button>
       <button id="logoBtn" class="flex items-center gap-2 font-bold text-lg tracking-tight">
         <span class="w-8 h-6 bg-red-600 text-white rounded-md flex items-center justify-center text-xs">▶</span>
-        <span>VidStream</span>
+        <span data-brand-name>XTube</span>
       </button>
     </div>
 
     <div class="flex-1 max-w-xl flex items-center">
-      <input id="searchInput" type="text" placeholder="Поиск видео..."
-        class="w-full h-9 px-4 rounded-l-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 focus:outline-none focus:border-blue-500 text-sm" />
-      <button id="searchBtn"
-        class="h-9 px-5 rounded-r-full bg-zinc-200 dark:bg-zinc-800 border border-l-0 border-zinc-300 dark:border-zinc-700 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-sm">🔍</button>
+      <input id="searchInput" type="text" placeholder="Поиск видео..." class="w-full h-9 px-4 rounded-l-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
+      <button id="searchBtn" class="h-9 px-5 rounded-r-full bg-zinc-200 dark:bg-zinc-800 border border-l-0 border-zinc-300 dark:border-zinc-700 text-sm">🔍</button>
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
-      <button id="themeBtn" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-ythover text-sm" title="Сменить тему">🌓</button>
-      <button id="uploadOpenBtn" class="hidden px-3 py-1.5 rounded-full bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover text-sm font-medium">+ Загрузить</button>
-      <button id="authOpenBtn" class="px-4 py-1.5 rounded-full border border-blue-500 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 text-sm font-medium">Войти</button>
-
+      <button id="themeBtn" class="p-2 rounded-full hover:bg-zinc-200 dark:hover:bg-ythover text-sm">🌓</button>
+      <button id="uploadOpenBtn" class="hidden px-3 py-1.5 rounded-full bg-zinc-200 dark:bg-ytpanel text-sm font-medium">+ Загрузить</button>
+      <button id="authOpenBtn" class="px-4 py-1.5 rounded-full border border-blue-500 text-blue-500 text-sm font-medium">Войти</button>
       <div id="userMenu" class="hidden flex items-center gap-2">
         <div id="userAvatar" class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center font-semibold text-sm">U</div>
         <span id="userNameLabel" class="hidden sm:inline text-sm font-medium max-w-[120px] truncate"></span>
@@ -57,39 +45,34 @@
   </header>
 
   <div class="flex">
-    <!-- Боковое меню -->
     <aside id="sidebar" class="w-56 shrink-0 border-r border-zinc-200 dark:border-zinc-800 p-3 space-y-1 hidden md:block min-h-[calc(100vh-3.5rem)]">
       <button data-nav="home" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-200 dark:hover:bg-ythover text-sm font-medium">🏠 Главная</button>
       <button data-nav="subs" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-200 dark:hover:bg-ythover text-sm">📺 Подписки</button>
       <button data-nav="mine" class="nav-btn w-full text-left px-3 py-2 rounded-lg hover:bg-zinc-200 dark:hover:bg-ythover text-sm">🎬 Мои видео</button>
     </aside>
 
-    <!-- Основной контент -->
     <main class="flex-1 p-4 md:p-6 overflow-x-hidden">
-      <!-- Категории -->
       <div id="categoriesBar" class="flex gap-2 overflow-x-auto pb-4 mb-2">
         <button data-cat="Все" class="cat-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shrink-0">Все</button>
-        <button data-cat="Игры" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover shrink-0">Игры</button>
-        <button data-cat="Музыка" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover shrink-0">Музыка</button>
-        <button data-cat="Технологии" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover shrink-0">Технологии</button>
-        <button data-cat="Обучение" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover shrink-0">Обучение</button>
-        <button data-cat="Влоги" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover shrink-0">Влоги</button>
+        <button data-cat="Игры" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel shrink-0">Игры</button>
+        <button data-cat="Музыка" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel shrink-0">Музыка</button>
+        <button data-cat="Технологии" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel shrink-0">Технологии</button>
+        <button data-cat="Обучение" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel shrink-0">Обучение</button>
+        <button data-cat="Влоги" class="cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel shrink-0">Влоги</button>
       </div>
 
       <div id="statusMsg" class="hidden mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/40 text-red-500 text-sm"></div>
 
-      <!-- Лента видео -->
       <section id="feedSection">
         <div id="videoGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
         <div id="emptyState" class="hidden text-center py-16 text-zinc-500">
           <p class="text-lg font-medium mb-1">Видео пока нет</p>
-          <p class="text-sm">Войдите в аккаунт и нажмите «+ Загрузить», чтобы добавить первое видео.</p>
+          <p class="text-sm">Войдите в аккаунт и нажмите «+ Загрузить».</p>
         </div>
       </section>
 
-      <!-- Просмотр видео -->
       <section id="watchSection" class="hidden max-w-5xl mx-auto">
-        <button id="backToFeedBtn" class="mb-4 px-3 py-1.5 rounded-lg bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover text-sm">← Назад к ленте</button>
+        <button id="backToFeedBtn" class="mb-4 px-3 py-1.5 rounded-lg bg-zinc-200 dark:bg-ytpanel text-sm">← Назад к ленте</button>
         <div class="w-full aspect-video bg-black rounded-xl overflow-hidden shadow-lg">
           <video id="watchPlayer" controls playsinline class="w-full h-full"></video>
         </div>
@@ -104,18 +87,16 @@
             <button id="subscribeBtn" class="ml-2 px-4 py-1.5 rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 text-sm font-medium">Подписаться</button>
           </div>
           <div class="flex items-center gap-2">
-            <button id="likeBtn" class="px-4 py-1.5 rounded-full bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover text-sm font-medium">👍 <span id="likeCount">0</span></button>
+            <button id="likeBtn" class="px-4 py-1.5 rounded-full bg-zinc-200 dark:bg-ytpanel text-sm font-medium">👍 <span id="likeCount">0</span></button>
             <button id="deleteVideoBtn" class="hidden px-4 py-1.5 rounded-full bg-red-600/15 text-red-500 hover:bg-red-600 hover:text-white text-sm font-medium">Удалить</button>
           </div>
         </div>
         <p id="watchDescription" class="mt-3 text-sm text-zinc-600 dark:text-zinc-300 whitespace-pre-line"></p>
-
-        <!-- Комментарии -->
         <div class="mt-6">
           <h2 class="font-semibold mb-3">Комментарии (<span id="commentCount">0</span>)</h2>
           <form id="commentForm" class="flex gap-2 mb-4">
             <input id="commentInput" type="text" placeholder="Оставьте комментарий..." class="flex-1 px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
-            <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700">Отправить</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium">Отправить</button>
           </form>
           <div id="commentsList" class="space-y-3"></div>
         </div>
@@ -123,34 +104,38 @@
     </main>
   </div>
 
-  <!-- Модальное окно входа/регистрации -->
+  <!-- Модал входа/регистрации -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white dark:bg-ytpanel rounded-2xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h2 id="authTitle" class="text-lg font-bold">Вход в VidStream</h2>
-        <button id="authCloseBtn" class="text-xl leading-none text-zinc-500 hover:text-white">&times;</button>
+        <h2 id="authTitle" class="text-lg font-bold">Вход в XTube</h2>
+        <button id="authCloseBtn" class="text-xl text-zinc-500">&times;</button>
       </div>
       <form id="authForm" class="space-y-3">
         <input id="authName" type="text" placeholder="Имя канала (для регистрации)" class="hidden w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
         <input id="authEmail" type="email" required placeholder="Email" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
-        <input id="authPassword" type="password" required minlength="6" placeholder="Пароль (минимум 6 символов)" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
+        <input id="authPassword" type="password" required minlength="6" placeholder="Пароль (от 6 символов)" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
         <div id="authError" class="hidden text-xs text-red-500"></div>
-        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-blue-600 text-white font-medium text-sm hover:bg-blue-700">Войти</button>
+        <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-blue-600 text-white font-medium text-sm">Войти</button>
       </form>
       <button id="authToggleMode" class="mt-4 w-full text-center text-sm text-blue-500 hover:underline">Нет аккаунта? Зарегистрироваться</button>
     </div>
   </div>
 
-  <!-- Модальное окно загрузки видео -->
+  <!-- Модал загрузки видео -->
   <div id="uploadModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
     <div class="w-full max-w-lg bg-white dark:bg-ytpanel rounded-2xl p-6 shadow-2xl">
       <div class="flex items-center justify-between mb-4">
-        <h2 class="text-lg font-bold">Добавить видео</h2>
-        <button id="uploadCloseBtn" class="text-xl leading-none text-zinc-500 hover:text-white">&times;</button>
+        <h2 class="text-lg font-bold">Добавить видео в XTube</h2>
+        <button id="uploadCloseBtn" class="text-xl text-zinc-500">&times;</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <button type="button" id="sourceFileBtn" class="flex-1 py-1.5 rounded-lg bg-red-600 text-white text-sm font-medium">С компьютера</button>
+        <button type="button" id="sourceUrlBtn" class="flex-1 py-1.5 rounded-lg bg-zinc-200 dark:bg-zinc-800 text-sm font-medium">По ссылке MP4</button>
       </div>
       <form id="uploadForm" class="space-y-3">
         <input id="videoTitle" type="text" required placeholder="Название видео" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
-        <textarea id="videoDesc" rows="3" placeholder="Описание" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm"></textarea>
+        <textarea id="videoDesc" rows="2" placeholder="Описание" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm"></textarea>
         <select id="videoCategory" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm">
           <option value="Игры">Игры</option>
           <option value="Музыка">Музыка</option>
@@ -158,341 +143,29 @@
           <option value="Обучение">Обучение</option>
           <option value="Влоги">Влоги</option>
         </select>
-        <input id="videoUrl" type="url" required placeholder="Прямая ссылка на MP4 видео (например, https://...mp4)" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
+
+        <div id="fileSourceBox">
+          <input id="videoFile" type="file" accept="video/*" class="w-full text-sm file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-zinc-800 file:text-white" />
+        </div>
+        <div id="urlSourceBox" class="hidden">
+          <input id="videoUrl" type="url" placeholder="Прямая ссылка на MP4 (https://.../video.mp4)" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
+        </div>
+
         <input id="thumbUrl" type="url" placeholder="Ссылка на обложку (необязательно)" class="w-full px-3 py-2 rounded-lg bg-zinc-100 dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm" />
+
+        <div id="uploadProgressWrap" class="hidden">
+          <div class="h-2 w-full bg-zinc-800 rounded-full overflow-hidden">
+            <div id="uploadProgressBar" class="h-full bg-red-600 w-0 transition-all"></div>
+          </div>
+          <div id="uploadProgressText" class="text-xs text-zinc-400 mt-1">0%</div>
+        </div>
+
         <div id="uploadError" class="hidden text-xs text-red-500"></div>
-        <button type="submit" class="w-full py-2.5 rounded-lg bg-red-600 text-white font-medium text-sm hover:bg-red-700">Опубликовать</button>
+        <button id="uploadSubmitBtn" type="submit" class="w-full py-2.5 rounded-lg bg-red-600 text-white font-medium text-sm hover:bg-red-700">Опубликовать</button>
       </form>
     </div>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import {
-      getAuth, onAuthStateChanged, signInWithEmailAndPassword,
-      createUserWithEmailAndPassword, updateProfile, signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import {
-      getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc,
-      updateDoc, deleteDoc, query, orderBy, where, serverTimestamp, arrayUnion, arrayRemove
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyBQsrln3xUpCV5DS-XgJk8BVSHKdEV0CxQ",
-      authDomain: "xtube-f782c.firebaseapp.com",
-      databaseURL: "https://xtube-f782c-default-rtdb.firebaseio.com",
-      projectId: "xtube-f782c",
-      storageBucket: "xtube-f782c.firebasestorage.app",
-      messagingSenderId: "718554590144",
-      appId: "1:718554590144:web:e2ca3beef68bbb72967625"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    let currentUser = null;
-    let isRegisterMode = false;
-    let activeNav = 'home';
-    let activeCategory = 'Все';
-    let searchText = '';
-    let allVideos = [];
-    let currentVideo = null;
-    let mySubs = new Set();
-
-    const $ = (id) => document.getElementById(id);
-
-    function showStatus(msg) {
-      const el = $('statusMsg');
-      if (!msg) { el.classList.add('hidden'); return; }
-      el.textContent = msg;
-      el.classList.remove('hidden');
-    }
-
-    // Тема и меню
-    $('themeBtn').onclick = () => document.documentElement.classList.toggle('dark');
-    $('menuBtn').onclick = () => $('sidebar').classList.toggle('hidden');
-    $('logoBtn').onclick = () => { activeNav = 'home'; showFeed(); renderVideos(); };
-
-    // Авторизация
-    $('authOpenBtn').onclick = () => $('authModal').classList.remove('hidden');
-    $('authCloseBtn').onclick = () => $('authModal').classList.add('hidden');
-    $('authToggleMode').onclick = () => {
-      isRegisterMode = !isRegisterMode;
-      $('authTitle').textContent = isRegisterMode ? 'Регистрация' : 'Вход в VidStream';
-      $('authSubmitBtn').textContent = isRegisterMode ? 'Создать аккаунт' : 'Войти';
-      $('authToggleMode').textContent = isRegisterMode ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться';
-      $('authName').classList.toggle('hidden', !isRegisterMode);
-      $('authError').classList.add('hidden');
-    };
-
-    $('authForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const email = $('authEmail').value.trim();
-      const password = $('authPassword').value;
-      const name = $('authName').value.trim() || email.split('@')[0];
-      $('authError').classList.add('hidden');
-      try {
-        if (isRegisterMode) {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          await updateProfile(cred.user, { displayName: name });
-          await setDoc(doc(db, 'users', cred.user.uid), { name, email, createdAt: serverTimestamp() });
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-        }
-        $('authModal').classList.add('hidden');
-        $('authForm').reset();
-      } catch (err) {
-        $('authError').textContent = err.message;
-        $('authError').classList.remove('hidden');
-      }
-    };
-
-    $('logoutBtn').onclick = () => signOut(auth);
-
-    onAuthStateChanged(auth, async (user) => {
-      currentUser = user;
-      if (user) {
-        const display = user.displayName || user.email.split('@')[0];
-        $('authOpenBtn').classList.add('hidden');
-        $('uploadOpenBtn').classList.remove('hidden');
-        $('userMenu').classList.remove('hidden');
-        $('userNameLabel').textContent = display;
-        $('userAvatar').textContent = display[0].toUpperCase();
-        await loadSubscriptions();
-      } else {
-        $('authOpenBtn').classList.remove('hidden');
-        $('uploadOpenBtn').classList.add('hidden');
-        $('userMenu').classList.add('hidden');
-        mySubs.clear();
-      }
-      renderVideos();
-    });
-
-    async function loadSubscriptions() {
-      if (!currentUser) return;
-      try {
-        const q = query(collection(db, 'subscriptions'), where('subscriberId', '==', currentUser.uid));
-        const snap = await getDocs(q);
-        mySubs = new Set(snap.docs.map(d => d.data().authorId));
-      } catch (err) {
-        console.error('Subs error:', err);
-      }
-    }
-
-    // Загрузка видео
-    $('uploadOpenBtn').onclick = () => $('uploadModal').classList.remove('hidden');
-    $('uploadCloseBtn').onclick = () => $('uploadModal').classList.add('hidden');
-
-    $('uploadForm').onsubmit = async (e) => {
-      e.preventDefault();
-      if (!currentUser) return;
-      $('uploadError').classList.add('hidden');
-      try {
-        const authorName = currentUser.displayName || currentUser.email.split('@')[0];
-        await addDoc(collection(db, 'videos'), {
-          title: $('videoTitle').value.trim(),
-          description: $('videoDesc').value.trim(),
-          category: $('videoCategory').value,
-          videoUrl: $('videoUrl').value.trim(),
-          thumbUrl: $('thumbUrl').value.trim(),
-          authorId: currentUser.uid,
-          authorName,
-          likes: [],
-          createdAt: serverTimestamp()
-        });
-        $('uploadModal').classList.add('hidden');
-        $('uploadForm').reset();
-        await loadVideos();
-      } catch (err) {
-        $('uploadError').textContent = 'Ошибка публикации: ' + err.message;
-        $('uploadError').classList.remove('hidden');
-      }
-    };
-
-    // Навигация и фильтры
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.onclick = () => {
-        activeNav = btn.dataset.nav;
-        showFeed();
-        renderVideos();
-      };
-    });
-
-    document.querySelectorAll('.cat-btn').forEach(btn => {
-      btn.onclick = () => {
-        activeCategory = btn.dataset.cat;
-        document.querySelectorAll('.cat-btn').forEach(b => {
-          b.className = 'cat-btn px-3 py-1.5 rounded-lg text-sm bg-zinc-200 dark:bg-ytpanel hover:bg-zinc-300 dark:hover:bg-ythover shrink-0';
-        });
-        btn.className = 'cat-btn px-3 py-1.5 rounded-lg text-sm font-medium bg-zinc-900 text-white dark:bg-white dark:text-zinc-900 shrink-0';
-        renderVideos();
-      };
-    });
-
-    $('searchBtn').onclick = () => { searchText = $('searchInput').value.trim().toLowerCase(); showFeed(); renderVideos(); };
-    $('searchInput').oninput = () => { searchText = $('searchInput').value.trim().toLowerCase(); renderVideos(); };
-    $('backToFeedBtn').onclick = () => { $('watchPlayer').pause(); showFeed(); };
-
-    function showFeed() {
-      $('watchSection').classList.add('hidden');
-      $('feedSection').classList.remove('hidden');
-      $('categoriesBar').classList.remove('hidden');
-    }
-
-    // Загрузка списка видео
-    async function loadVideos() {
-      try {
-        showStatus('');
-        const q = query(collection(db, 'videos'), orderBy('createdAt', 'desc'));
-        const snap = await getDocs(q);
-        allVideos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderVideos();
-      } catch (err) {
-        console.error(err);
-        showStatus('Не удалось загрузить видео из Firestore: ' + err.message);
-      }
-    }
-
-    function renderVideos() {
-      const grid = $('videoGrid');
-      grid.innerHTML = '';
-
-      const filtered = allVideos.filter(v => {
-        if (activeNav === 'mine' && (!currentUser || v.authorId !== currentUser.uid)) return false;
-        if (activeNav === 'subs' && !mySubs.has(v.authorId)) return false;
-        if (activeCategory !== 'Все' && v.category !== activeCategory) return false;
-        if (searchText && !`${v.title} ${v.authorName}`.toLowerCase().includes(searchText)) return false;
-        return true;
-      });
-
-      $('emptyState').classList.toggle('hidden', filtered.length > 0);
-
-      filtered.forEach(v => {
-        const card = document.createElement('div');
-        card.className = 'cursor-pointer group';
-        const thumb = v.thumbUrl
-          ? `<img src="${v.thumbUrl}" class="w-full h-full object-cover group-hover:scale-105 transition" />`
-          : `<div class="w-full h-full flex items-center justify-center bg-zinc-800 text-zinc-400 text-3xl">▶</div>`;
-
-        card.innerHTML = `
-          <div class="aspect-video rounded-xl overflow-hidden bg-zinc-900">${thumb}</div>
-          <div class="mt-2.5 flex gap-2.5">
-            <div class="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold shrink-0">${(v.authorName || 'U')[0].toUpperCase()}</div>
-            <div class="min-w-0">
-              <h3 class="text-sm font-semibold line-clamp-2">${escapeHtml(v.title)}</h3>
-              <p class="text-xs text-zinc-500 mt-0.5">${escapeHtml(v.authorName || 'Автор')} • ${escapeHtml(v.category || '')}</p>
-            </div>
-          </div>
-        `;
-        card.onclick = () => openWatch(v);
-        grid.appendChild(card);
-      });
-    }
-
-    // Просмотр видео
-    async function openWatch(video) {
-      currentVideo = video;
-      $('feedSection').classList.add('hidden');
-      $('categoriesBar').classList.add('hidden');
-      $('watchSection').classList.remove('hidden');
-
-      $('watchPlayer').src = video.videoUrl;
-      $('watchTitle').textContent = video.title;
-      $('watchAuthorName').textContent = video.authorName || 'Автор';
-      $('watchAuthorAvatar').textContent = (video.authorName || 'A')[0].toUpperCase();
-      $('watchCategory').textContent = video.category || '';
-      $('watchDescription').textContent = video.description || '';
-
-      const likes = Array.isArray(video.likes) ? video.likes : [];
-      $('likeCount').textContent = likes.length;
-
-      $('deleteVideoBtn').classList.toggle('hidden', !currentUser || currentUser.uid !== video.authorId);
-      updateSubBtn();
-      await loadComments(video.id);
-    }
-
-    function updateSubBtn() {
-      if (!currentVideo) return;
-      const isSub = mySubs.has(currentVideo.authorId);
-      $('subscribeBtn').textContent = isSub ? 'Вы подписаны' : 'Подписаться';
-    }
-
-    $('likeBtn').onclick = async () => {
-      if (!currentUser || !currentVideo) return alert('Войдите, чтобы поставить лайк');
-      const ref = doc(db, 'videos', currentVideo.id);
-      const likes = Array.isArray(currentVideo.likes) ? currentVideo.likes : [];
-      const hasLiked = likes.includes(currentUser.uid);
-      await updateDoc(ref, { likes: hasLiked ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid) });
-      const fresh = await getDoc(ref);
-      currentVideo = { id: fresh.id, ...fresh.data() };
-      $('likeCount').textContent = (currentVideo.likes || []).length;
-      const idx = allVideos.findIndex(v => v.id === currentVideo.id);
-      if (idx !== -1) allVideos[idx] = currentVideo;
-    };
-
-    $('subscribeBtn').onclick = async () => {
-      if (!currentUser || !currentVideo) return alert('Войдите, чтобы подписаться');
-      if (currentUser.uid === currentVideo.authorId) return;
-      const subId = `${currentUser.uid}_${currentVideo.authorId}`;
-      const ref = doc(db, 'subscriptions', subId);
-      if (mySubs.has(currentVideo.authorId)) {
-        await deleteDoc(ref);
-        mySubs.delete(currentVideo.authorId);
-      } else {
-        await setDoc(ref, { subscriberId: currentUser.uid, authorId: currentVideo.authorId, createdAt: serverTimestamp() });
-        mySubs.add(currentVideo.authorId);
-      }
-      updateSubBtn();
-    };
-
-    $('deleteVideoBtn').onclick = async () => {
-      if (!currentUser || !currentVideo || currentUser.uid !== currentVideo.authorId) return;
-      if (!confirm('Удалить это видео?')) return;
-      await deleteDoc(doc(db, 'videos', currentVideo.id));
-      $('watchPlayer').pause();
-      showFeed();
-      await loadVideos();
-    };
-
-    // Комментарии
-    async function loadComments(videoId) {
-      const q = query(collection(db, 'videos', videoId, 'comments'), orderBy('createdAt', 'desc'));
-      const snap = await getDocs(q);
-      const list = $('commentsList');
-      list.innerHTML = '';
-      $('commentCount').textContent = snap.size;
-      snap.forEach(d => {
-        const c = d.data();
-        const el = document.createElement('div');
-        el.className = 'p-3 rounded-lg bg-zinc-100 dark:bg-ytpanel text-sm';
-        el.innerHTML = `<div class="font-semibold text-xs mb-1">${escapeHtml(c.authorName || 'Гость')}</div><div>${escapeHtml(c.text)}</div>`;
-        list.appendChild(el);
-      });
-    }
-
-    $('commentForm').onsubmit = async (e) => {
-      e.preventDefault();
-      if (!currentUser || !currentVideo) return alert('Войдите, чтобы оставить комментарий');
-      const text = $('commentInput').value.trim();
-      if (!text) return;
-      await addDoc(collection(db, 'videos', currentVideo.id, 'comments'), {
-        text,
-        authorId: currentUser.uid,
-        authorName: currentUser.displayName || currentUser.email.split('@')[0],
-        createdAt: serverTimestamp()
-      });
-      $('commentInput').value = '';
-      await loadComments(currentVideo.id);
-    };
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    loadVideos();
-  </script>
+  <script type="module" src="./app.js"></script>
 </body>
 </html>
